@@ -1,8 +1,8 @@
 # 回忆录 Agent 开发与数据集迭代计划
 
-2026-10-21。本文定义整体开发顺序，首轮聚焦访谈 Agent。访谈文字核心、线上同源离线入口、冻结选择与评分工具已交付；
-首轮及第二轮全量分集候选已对比但未采用，代码保留在实验分支。人工校准、多轮/真机验证与写作 Agent 仍待推进，实际入口及报告见第 11 节。
-数据现状为 v3.1 的 208 条候选；下文阶段表保留实施目标，不代表后续阶段已经完成。
+实时访谈和离线回放共用 [interview_agent.py](../backend/app/services/memoir/interview_agent.py)。普通 AI 访谈使用 v4，书稿补讲使用独立提示。第 11 节链接的三份报告记录 2026 年 10 月各轮实验当时的取舍。复跑历史实验时应核对当时的提交、输入与提示词快照，不能用当前默认值替代。
+
+本文保留人工校准、多轮与真机验证、写作评测的规划。第 5 节的数据量对应冻结版本，后续阶段的目标不代表已交付能力。
 线上事实与成书规则以[访谈与成书架构](./MEMOIR_INTERVIEW_AND_BOOK_ARCHITECTURE.md)为准，
 语音生命周期以[实时语音架构](./MEMOIR_VOICE_CHAT_ARCHITECTURE.md)为准，
 实体与来源关系见[数据模型指南](./MEMOIR_DATA_MODEL_AND_EDITING_GUIDE.md)。
@@ -84,11 +84,11 @@
 主观质量由人工盲评，模型评分先与人工校准；关键词匹配不等于事实正确。
 文字数据可评价接话内容，真实打断与停顿体验仍需语音事件及真机验证。
 
-## 5 当前数据与代码落点
+## 5 冻结数据与代码落点
 
 本机数据仓库为 `/Users/jin/interview_data`，本次核对版本为 `7120a0f`（v3.1）；
 目录仍叫 `assets/interview-agent-v1/`，以 manifest 和提交版本识别数据。
-当前 208 条有效候选、2 条隔离记录，116 条开发、92 条评测，覆盖 6 类来源、28 份文本、26 个划分组；尚非人工金标。
+该版本有 208 条有效候选、2 条隔离记录，116 条开发、92 条评测，覆盖 6 类来源、28 份文本、26 个划分组；尚非人工金标。
 
 | 轨道 | 开发 / 评测 | 使用方式 |
 | --- | --- | --- |
@@ -122,7 +122,7 @@ v3.1 已保留 002、051 隔离及 089、090、095 的修订，并处理以下�
 
 | 改造点 | 实施建议 |
 | --- | --- |
-| 访谈入口 | 从 `voice_interviewer_prompt.py`、`voice_followup_ai.py` 和 `voice_assistant_turn_stream.py` 提取可离线调用的文字决策边界，复用实际线上路径 |
+| 访谈入口 | 复用第 6 节的文字核心，保留实时和评测各自的输入适配 |
 | 写作入口 | 先复用 `chapter_generation.py` 的输入类型与生成函数；再按需覆盖 `story_tree_growth.py`、Digest 和 Review 的语义操作 |
 | 评测工具 | 扩展现有 `eval_memoir_source_boundary.py`、`eval_memoir_self_correction.py` 的能力，统一数据加载、结果和版本对比，替换重复逻辑 |
 | 运行记录 | 先统一离线记录格式，复用现有 AI 用量记录；线上确有缺口时再决定是否新增持久化表 |
@@ -136,11 +136,7 @@ v3.1 已保留 002、051 隔离及 089、090、095 的修订，并处理以下�
 
 ## 6 访谈 Agent 的开发边界
 
-先抽取最小共用入口，再开展 Prompt 优化；抽取与行为改变分开提交、分别验证。
-现有 `InterviewBookContext`、`InterviewerTurn` 和访谈上下文类型应优先复用，
-只为解除数据库/语音耦合补必要的类型，不重建一套 Agent 状态机。
-
-建议调用形态为 `stream_interview_turn(input_snapshot, config)`，名称以实现时的仓库约定为准：
+共用入口通过 `prepare_interview_turn` 将 `InterviewInput` 和 `InterviewConfig` 组装为 `PreparedInterviewTurn`，由 `stream_interview_turn` 执行。演进时保持以下分工。
 
 | 边界 | 内容 |
 | --- | --- |
@@ -155,8 +151,7 @@ v3.1 已保留 002、051 隔离及 089、090、095 的修订，并处理以下�
 取消信号要传到核心并结束生成；离线不伪造用户入账，也不写生产数据库。
 检索结果可以作为已冻结输入重放，但这种评测只验证结果的使用，不证明检索本身有效。
 
-具体抽取从 `voice_assistant_turn_stream.py` 的上下文准备、Prompt 构造、文本流和解析边界开始。
-当前会话最多带 8 条；选中历史话题且当前不足 8 条时，补入最近一次同话题会话，受 4000 字上限约束；检索最终向 Prompt 提供最多 6 个候选。
+Prompt 选择和当前上下文窗口见[实时语音架构](./MEMOIR_VOICE_CHAT_ARCHITECTURE.md#五llm-访谈上下文)。
 文本继续流式交给现有 TTS，不能等待完整结构化结果后才开始播放。
 
 抽取验收用固定输入与可控模型输出核对上下文、动作、流式输出和取消行为，
@@ -271,7 +266,7 @@ PYTHONPATH=. venv/bin/python -m scripts.eval_memoir_interview \
 外部访谈没有真实书稿/素材状态，不能证明数据库上下文加载或检索质量；产品特有场景可使用带版本的 `EvalCase` 快照，不从评分标注推导这些事实。
 
 评分工具为 `scripts/review_memoir_interview.py`，基线选择与产品场景快照位于 `backend/evals/`。
-首轮实测及未解决问题见[基线记录](./MEMOIR_INTERVIEW_BASELINE_REPORT.md)。复跑示例（在 `backend/` 下）：
+首轮实测及未解决问题见[基线记录](./archive/MEMOIR_INTERVIEW_BASELINE_REPORT.md)。复跑示例（在 `backend/` 下）：
 
 ```bash
 PYTHONPATH=. venv/bin/python -m scripts.review_memoir_interview freeze \
@@ -291,8 +286,8 @@ PYTHONPATH=. venv/bin/python -m scripts.review_memoir_interview summarize \
 更换候选、顺序或 seed 后，不能拿旧评分文件汇总；评分后修改展示材料或源结果也会被拒绝。
 旧版无指纹评分包需重新生成并核对后评分，不自动为历史分数补指纹。人、Agent、模型三类评分分开汇总，未填评分保持空值。
 
-首轮候选的实验提交、实际对比与采用决定见[第一轮候选报告](./MEMOIR_INTERVIEW_ITERATION_1_REPORT.md)。
-该候选未达到采用标准，代码留在实验分支，主分支合入报告；线上仍使用原 Prompt。
+首轮候选的实验提交、实际对比与采用决定见[第一轮候选报告](./archive/MEMOIR_INTERVIEW_ITERATION_1_REPORT.md)。
+第一轮结束时未采用该候选。
 第二轮已按 116 条开发 / 92 条评测比较 baseline、grounded_v1 及新增的 v2 / v3 / v4，另跑 8 个产品场景；
-冻结过程、逐轨道分数、裁判局限和未采用结论见[全量分集实验报告](./MEMOIR_INTERVIEW_ITERATION_2_REPORT.md)。
+冻结过程、逐轨道分数、裁判局限和未采用结论见[全量分集实验报告](./archive/MEMOIR_INTERVIEW_ITERATION_2_REPORT.md)。
 后续以新的来源分组继续验证，而不是反复调同一批评测输入。

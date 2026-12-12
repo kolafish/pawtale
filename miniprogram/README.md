@@ -29,7 +29,8 @@
 - `pages/home`：小程序启动页，集中显示当前回忆录、按项目默认方式开始或继续讲述。访客可点书卡阅读已开放的示例回忆录；
 - `pages/transcripts`：从首页“全部回忆”进入，查看讲述记录、文字/语音搜索和转写恢复；
 - `pages/book`：从首页回忆录书卡进入，查看章节、成书进度、补全、阅读和导出入口；
-- `pages/me`：从首页“设置”进入，管理账号、回忆录、AI/TTS 设置和大字模式。
+- `pages/me`：从首页“设置”进入，管理账号、回忆录、语音与 AI 偏好和大字模式，查看可用额度、计费倍率、使用明细及充值入口。
+- `pages/share-videos`：首页“我的分享”下分视频、卡片两栏，支持找回、转发和停止分享。
 
 ## 功能页面
 
@@ -54,8 +55,14 @@
 - `pages/revision-workbench`：确认整书或小节修改方案，并跟踪后台修改结果；
 - `pages/chapter-workspace`：Section、素材、补讲问题、章节正文、版本和确认；
 - `pages/image-assets`：生成图片、章节插图/图录归属和素材状态；
-- `pages/book-export`：阅读预览、文件导出，以及折叠后的成书信息、封面和版本设置；
+- `pages/book-export`：按入口展示“书的设置”或“导出文件”，支持版式预览、历史版本、阅读版 PDF、打印版 PDF 和 TXT；
 - `pages/book-reader`：沉浸式阅读、整书朗读、目录跳转、返回顶部和历史版本。
+
+### 分享与回应
+
+- `pages/book-reader` 支持跨章滑动、续读和分段朗读，也承载公开阅读及选文展示。选文只在作者允许且整书分享仍有效时提供续读全书入口。
+- `pages/share-video-player` 播放单个分享视频。视频授权与整书独立。
+- `components/share-response-form` 接收文字和语音回应，作者通过 `share-response-inbox` 分别管理精选留言和素材收录。公开范围见[分享规则](../docs/MEMOIR_SHARING_PRODUCT_DESIGN.md)。
 
 ### 偏好设置
 

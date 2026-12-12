@@ -13,7 +13,7 @@ Pawtale 是一个以项目为单位的 AI 内容创作系统。仓库包含：
 
 - 生产 Web 仅允许已启用密码登录的管理员使用邮箱密码，开发和测试环境支持邮箱注册与登录；
 - 项目列表、重命名、删除和项目级导出；
-- 小说/公众号：分组与文档树、资料 Binder、自动保存、AI 续写、修改对比和项目分析；
+- 小说/公众号：分组与文档树、资料 Binder、Markdown 编辑与分屏预览、自动保存、AI 续写、修改对比和项目分析；
 - 回忆录：素材校对、问答关系、方言词表、章节目录、章节稿、全书预览与 PDF/TXT 导出；
 - GitHub App 单向项目备份；
 - 管理员用户行为审计。
@@ -35,7 +35,7 @@ Pawtale 是一个以项目为单位的 AI 内容创作系统。仓库包含：
   → 阅读、修改和导出
 ```
 
-小程序还提供语音编辑、语音搜索、图片素材、分享视频、AI/TTS 偏好和大字模式。
+“我的分享”管理整书、章节、故事、选文卡片和原声视频。家人可留言，作者可分别选择精选展示或收为素材。小程序支持语音编辑、语音搜索、书稿朗读、阅读版与打印版 PDF、AI 额度管理和大字模式。
 
 ### “小鱼口述”小程序
 
@@ -49,7 +49,7 @@ Pawtale/
 ├── frontend/                   # React Web 工作台
 ├── miniprogram/                # “老余口述”回忆录小程序
 ├── xiaoyu-miniprogram/         # “小鱼口述”文章小程序
-├── docs/                       # 当前架构和测试文档
+├── docs/                       # 现行设计与验证文档，历史资料在 archive/
 ├── scripts/                    # 仓库级验证脚本
 ├── data/                       # 本地运行数据（不作为产品文档）
 ├── PRODUCT.md                  # 当前产品功能与用户动线
@@ -120,6 +120,8 @@ npm --prefix miniprogram ci && npm --prefix miniprogram run typecheck && npm --p
 
 真机语音、后台切换、权限和播放体验不能只依赖单元测试，合入相关改动前还应执行 [小程序真机 Smoke](./docs/MINIPROGRAM_REAL_DEVICE_SMOKE.md)。
 
+需要验证跨页面流程或打印排版时，分别参考[小程序端到端测试](e2e/miniprogram/README.md)和[长篇回忆录打印验收](e2e/memoir/README.md)。后者使用独立测试库，会迁移并清空该库。
+
 ## 文档
 
 - [产品功能与用户动线](./PRODUCT.md)
@@ -131,4 +133,9 @@ npm --prefix miniprogram ci && npm --prefix miniprogram run typecheck && npm --p
 - [回忆录事实、访谈、成书与请求架构](./docs/MEMOIR_INTERVIEW_AND_BOOK_ARCHITECTURE.md)
 - [回忆录实时语音架构](./docs/MEMOIR_VOICE_CHAT_ARCHITECTURE.md)
 - [回忆录重要数据结构、来源、展示与编辑指南](./docs/MEMOIR_DATA_MODEL_AND_EDITING_GUIDE.md)
-- [AI provider 架构](./backend/docs/AI_ARCHITECTURE.md)
+- [分享范围、更新与家人回应](docs/MEMOIR_SHARING_PRODUCT_DESIGN.md)
+- [访谈评测与数据集设计](docs/MEMOIR_AGENT_DATASET_DESIGN.md)
+- [小程序真机检查](docs/MINIPROGRAM_REAL_DEVICE_SMOKE.md)
+- [AI provider 与计费](./backend/docs/AI_ARCHITECTURE.md)
+
+[历史资料](docs/archive/)保留早期产品讨论、长期记忆调研和模型评测记录。查阅时请区分当时的实验结论与当前实现。

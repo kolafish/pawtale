@@ -126,6 +126,10 @@ app/
     └── ai_volc.py
 ```
 
+### 共享计费
+
+`routers/billing.py` 提供额度、用量明细和充值订单接口。排查扣费时按操作 ID 对照用量记录与额度流水，区分模型预估成本和实际扣款。计费倍率及生图恢复规则见 [AI provider 架构](docs/AI_ARCHITECTURE.md)。
+
 ### 通用项目服务
 
 - `routers/projects/`：项目、结构、资料、活动、导出、GitHub 同步和 AI；
@@ -140,7 +144,9 @@ app/
 - `material*.py` / `transcript*.py`：素材、转写版本、校对和批量处理；
 - `sections.py` / `section_digests.py`：素材归属与 Section 派生摘要；
 - `chapter*.py` / `completion*.py`：章节 pipeline、下一步和补讲；
-- `book*.py`：章节稿、全书版本、图片、朗读和导出；
+- `book_output_versions.py` 维护全书版本和人工正文保护，`book_audio.py` 通过 StepFun 朗读书稿。
+- `book_shares.py` 处理整书、章节、小节与选文授权，`share_responses.py` 处理回应、精选与收录。
+- `featured_family_notes.py` 在阅读和导出时附加精选文字，`book_output_export.py` 生成 TXT、阅读版和打印版 PDF。打印版端到端检查见[验收说明](../e2e/memoir/README.md)。
 - `editing_jobs.py`：后台整理 job、lease 和 worker；
 - `share_video*.py`：分享视频场景、背景、对齐和渲染；
 - `narrative/`：话题地图和成书领域决策。
@@ -164,7 +170,7 @@ app/
 - 微信小程序登录；
 - DeepSeek、Doubao 文本模型；
 - 火山流式 ASR 和 TTS；
-- StepFun 批量 ASR；
+- StepFun 批量 ASR 和书稿朗读 TTS；
 - 回忆录 editing/share-video worker；
 - 话题地图配置；
 - GitHub App 单向备份。
