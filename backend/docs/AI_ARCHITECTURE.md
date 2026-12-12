@@ -63,16 +63,22 @@ provider 子类只负责认证、payload、HTTP/SSE 解析、超时和并发限�
 - 回忆录后台任务在失败时保留原始素材，并记录 job/automation event；
 - debug 模式可返回请求模型、温度、token 上限、prompt 和原始响应，不能包含 secret。
 
+## 用量、扣费与失败恢复
+
+[ai_usage_records.py](../app/services/ai_usage_records.py) 按操作 ID 关联用户、项目和各次模型调用。`estimated_cost_rmb` 记录预估成本，`charged_rmb` 记录实际扣款。只有调用可计费、能确定用户且价格已知时，[ai_credits.py](../app/services/ai_credits.py) 才将预估成本乘以 `AI_BILLING_MULTIPLIER` 并按金额精度取整。价格未知时保留用量和未知成本，扣款为零。正额扣款与用量记录在同一事务提交。
+
+分享视频的角色参考图和各镜头分别计费。生图中断时，按任务和图位读取 `memoir_share_video_image_receipts`，恢复已返回的图片，避免重复生成和扣款。缓存写入和扣款提交后才清除暂存字节。跨任务免费复用需要已确认的图片来源，仅存在缓存文件不足以证明已结算。恢复边界见[生图中断测试](../tests/test_share_video_image_recovery.py)。
+
 ## 回忆录 AI 用例
 
 回忆录不使用一个万能 prompt。主要边界包括：
 
-- `voice_followup_ai.py` / `voice_interviewer_prompt.py`：访谈上下文与回应；
+- [interview_agent.py](../app/services/memoir/interview_agent.py) 供实时访谈和离线评测共用，Prompt 选择见[语音架构](../../docs/MEMOIR_VOICE_CHAT_ARCHITECTURE.md)。
 - `material_organization.py`：素材归入 Section；
 - `section_digests.py` / `chapter_digests.py` / `book_reviews.py`：分层派生审阅；
 - `chapter_generation.py` / `book_manuscript_ai.py`：章节和全书候选正文；
 - `transcript_cleanup_editor.py` / `dialect_profile.py`：转写校正；
-- `share_video_scene_planner.py`：AI 插图分享视频的原文句子分组；
+- `share_video_scene_planner.py`：AI 插图分享视频的句子分组、镜头设计和人物参考；
 
 领域逻辑负责权限、输入签名、素材 allowlist、版本和用户决定；模型不能自行删除素材、覆盖隐私决定或把未讲述内容写成事实。
 

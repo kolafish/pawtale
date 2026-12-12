@@ -9,7 +9,7 @@
 - LLM 动态回应与追问；
 - Streaming TTS；
 - voice session、消息和转写的持久化；
-- 自由讲述、主题讲述和成书补讲共用的语音状态机。
+- AI 访谈、真人访谈和书稿补充共用的录音状态机。
 
 素材、Section、章节正文、缓存、请求和成书补全边界统一见
 `MEMOIR_INTERVIEW_AND_BOOK_ARCHITECTURE.md`。
@@ -138,7 +138,7 @@ created → listening ↔ speaking → stopped
 VoiceSession 和消息，不根据客户端缓存的 UI 状态猜测服务端结果。
 
 首页保存当前 VoiceSession 的入口参数，实时状态由 voice-session 组件实例持有。首页刷新
-不会重建正在展示的组件；用户点“首页”或“结束讲述”时，组件复用同一收尾流程，结束
+不会重建正在展示的组件；用户通过返回首页或结束按钮离开时，组件复用同一收尾流程，结束
 streaming 并等待后端会话确认为 stopped 后才收起和刷新首页。收尾失败时留在讲述界面明确
 提示；连接已断开时，读取后端会话，非终态会话复用 REST stop 主动结束并重新确认结果，无需重新开麦。
 REST stop 要求该会话的 gateway 租约已释放；讲述中会话还必须具有本轮音频成功落库后写入的断线确认。
@@ -232,7 +232,9 @@ LLM 接收经过整理的访谈上下文，而不是直接读取所有数据库�
 - 话题地图选中方向对应的最近一次会话补充（当前不足 8 条时，最多补到 8 条，总计不超过 4000 字）；
 - 混合检索最多 6 个历史素材候选。
 
-版本化访谈 Prompt 直接生成自然回应。模型不能确认事实、改变隐私决定、删除素材、覆盖用户排除项或自动解决矛盾。
+普通 AI 访谈由 `interview_type=ai_interview` 和 `session_goal=open_narration` 识别。[访谈核心](../backend/app/services/memoir/interview_agent.py)与[用户提示组装](../backend/app/services/memoir/voice_interviewer_prompt.py)通过 [v4_prompt.py](../backend/app/services/memoir/v4_prompt.py) 读取 [v4_system.md](../backend/app/services/memoir/prompt_variants/v4_system.md) 和 [v4_user.md](../backend/app/services/memoir/prompt_variants/v4_user.md)。这两个文件是运行时输入，客户端没有版本选择。历史 `guidance_mode` 不参与版本选择。助手消息在 `metadata_json.prompt_variant` 记录 `v4`，复盘时还需核对 `session_goal`，书稿补充使用独立的补讲提示。
+
+模型不能确认事实、改变隐私决定、删除素材、覆盖用户排除项或自动解决矛盾。
 
 ## 六、Assistant Turn 与 TTS
 
@@ -417,10 +419,10 @@ AI 排除最近对话中已经答了或拒绝了、但后台尚未写入的项�
 VoiceUtterance
   → SectionMaterial
   → Section
-  → SectionDigest
-  → ChapterDigest
-  → CompletionIssue / 完整章节正文
-  → BookOutput
+  → 小节正文及 SectionDigest
+  → ChapterDigest 与目录检查
+  → 就绪章节组装为 BookOutput
+  → 成书文案与全书审阅
 ```
 
 归属和正文生成不在 WebSocket 回调里同步执行，而通过独立领域服务和 Job 完成。失败时
@@ -443,7 +445,7 @@ pages/chapter-workspace/                  # 单章下一步、正文和确认
 services/memoir-streaming-asr.ts          # gateway 客户端
 services/voice-assistant-turn-stream.ts   # assistant turn 流
 services/voice-assistant-turn-runtime.ts  # 流式音频播放与取消
-domain/voice-chat.ts                      # API 和事件类型
+domain/memoir-voice-session.ts           # API 和事件类型
 ```
 
 后端：
@@ -485,7 +487,7 @@ Provider key 只放在 `backend/.env`，不得进入小程序、tracked 配置�
 
 ### 回想与明确暂停
 
-访谈会话动作以讲述者的当前意图为准：边讲边找词、说“我想想”仍保持 listen；明确要求暂停收音或暂时离开才返回 pause，结束本次讲述才返回 end。引用故事中其他人的话不操作当前会话。小程序录音中的主按钮“讲完这段，请小余接话”表示提交当前轮并让访谈员回应，不表示结束整个会话；结束沿用保存离开。
+访谈会话动作以讲述者的当前意图为准：边讲边找词、说“我想想”仍保持 listen；明确要求暂停收音或暂时离开才返回 pause，结束本次讲述才返回 end。引用故事中其他人的话不操作当前会话。AI 访谈录音时点“讲完了”提交当前轮并让小余接话，真人访谈点“保存这段”保存当前录音。退出整场讲述使用“结束”，书稿补充使用“保存离开”。
 
 当前录音结束仍由现有静音分段状态机负责。提示词离线对照未证明能稳定避免故事中途插话，因此不以调整静音阈值或后处理文本替代会话时序修复；静默倾听和自然抢话仍待单独验证。
 

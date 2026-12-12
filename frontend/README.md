@@ -33,6 +33,7 @@ Web 的“新建项目”当前直接创建小说项目；既有公众号和回�
 - Binder 文档树和资料区；
 - 文档/分组新增、重命名、删除、排序和跨组移动；
 - 正文按需加载、3 秒自动保存和 Cmd+S；
+- [EditorMain](src/components/EditorMain.tsx) 支持 Markdown 编辑、预览和分屏。工具栏可插入标题、列表、表格、代码块和脚注等格式。Tab / Shift+Tab 调整缩进，选区格式和键盘操作共用 [markdownEditor](src/utils/markdownEditor.ts)。
 - 人物、地点、笔记和大纲资料；
 - AI 续写、修改、diff review、多模型对比和项目分析；
 - 项目导出和 GitHub 单向备份。

@@ -26,7 +26,7 @@ Pawtale 是单仓库、单后端的多产品系统。认证、用户、项目、
 | Web | React 19、TypeScript 5.9、Vite 7、TailwindCSS 4、Zustand、TanStack Query、Vitest |
 | 小程序 | 微信原生小程序、TypeScript、Node test runner |
 | 文本 AI | DeepSeek 和火山方舟，产品模型见 [AI provider 架构](./backend/docs/AI_ARCHITECTURE.md) |
-| 语音 | 火山流式 ASR、火山双向/单向 TTS、StepFun 批量 ASR |
+| 语音 | 火山流式 ASR、火山双向/单向 TTS、StepFun 批量 ASR 与书稿朗读 |
 | 导出 | TXT/Markdown/ZIP 项目导出，回忆录 TXT/PDF，分享视频后台渲染 |
 
 ## 后端边界
@@ -77,6 +77,7 @@ backend/app/
 - `/api/auth/*`：微信登录/绑定、当前用户与邮箱认证。生产环境仅开放已启用密码登录的管理员邮箱登录，注册和设置凭据仅限非生产环境；
 - `/api/projects/*`：项目、分组、文档、资料、活动、导出、AI 和 GitHub 同步；
 - `/api/audit/*`：客户端事件写入和管理员聚合查询；
+- `/api/billing/*` 提供 AI 额度、使用明细、充值套餐和订单。用量记录区分模型预估成本与按倍率计算的实际扣款，见[计费与恢复](backend/docs/AI_ARCHITECTURE.md#用量扣费与失败恢复)。
 - `/api/github/*`：GitHub App 安装入口。
 
 ### 回忆录 API
@@ -85,7 +86,9 @@ backend/app/
 - `/api/mobile/memoir/*/gateway`：录音/Streaming ASR 与 assistant turn WebSocket；
 - `/api/memoir/*`：Web 编辑器使用的素材、问答关系、Section、章节 pipeline、CompletionIssue 和 Review API。
 
-移动端 read model 与 Web 编辑 read model可以不同，但必须共享同一套持久化真相和领域服务。
+公开阅读按整书、章节、小节或选文凭证生成只读视图，视频使用独立授权。公开媒体逐次校验范围。精选文字按读取时状态附加到分享和书稿，回应原音保持私密。详见[分享规则](docs/MEMOIR_SHARING_PRODUCT_DESIGN.md)。
+
+移动端 read model 与 Web 编辑 read model 可以不同，但必须共享同一套持久化真相和领域服务。
 
 ### 文章口述与 AI
 
@@ -174,14 +177,13 @@ turn.completed | turn.failed | turn.cancelled
 ```text
 VoiceUtterance
   → 归入一个 Section
-  → 更新 Section/Chapter 摘要
-  → 生成或调整章节规划
-  → 评估一个当前 CompletionIssue
-  → 生成完整章节正文版本
-  → 目录确认后自动组装就绪章节，保留人工修改
-  → BookOutputVersion
-  → 阅读、TXT、PDF
+  → 更新受影响的小节正文、正文摘要和章节版本
+  → 章节就绪后检查目录，结构改变时更新受影响的正文
+  → 目录确认后将可读章节组装为 BookOutputVersion
+  → 按需补充成书文案，章节全部就绪后审阅全书
 ```
+
+部分章节就绪即可阅读已组装版本。未关闭的事实冲突只阻止受影响章节入书，文案或审阅失败时保留可读正文。仅同步人工编辑时保留其他正文和文案，人工保护和导出条件见[成书架构](docs/MEMOIR_INTERVIEW_AND_BOOK_ARCHITECTURE.md)。
 
 章节正文只可使用该章节当前 allowlist 中的素材。Material 归属、输入签名、版本、用户确认和全书生成条件由确定性领域逻辑控制。
 
@@ -213,7 +215,7 @@ frontend/src/
 ```
 
 - `WritingWorkspace` 按项目类型分发 workspace；
-- 小说和公众号复用 `ProjectDraftWorkspace`；
+- 小说和公众号复用 `ProjectDraftWorkspace` 和 Markdown 编辑、预览与分屏；
 - 回忆录使用独立的素材、目录、章节稿和全书工作区；
 - Zustand 保存当前项目、当前文档和默认模型；
 - TanStack Query 管理服务端查询、缓存和 mutation；
@@ -235,10 +237,11 @@ miniprogram/
 
 小程序页面按职责分组：
 
-- 入口：home、login、projects、project-edit、me（设置）；
+- 入口：home、login、projects、project-edit、me（设置）、voice-settings；
 - 语音：voice-authorization、voice-chat、story-voice-edit（首页语音编辑）；
 - 素材：transcripts、transcript-detail、transcript-media、voice-progress（讲述概览）；
-- 成书：book、book-completion、chapter-workspace、book-export、book-reader、image-assets。
+- 成书：book、book-completion、revision-workbench、chapter-workspace、book-export、book-reader、image-assets；
+- 分享：share-videos（我的分享）、share-video-player（视频播放），文字分享复用 book-reader。
 
 页面测试优先调用 page method、view model 和 service mock，断言用户可观察结果；WXML/WXSS 只在路由、绑定或配置本身是失败边界时做轻量检查。
 

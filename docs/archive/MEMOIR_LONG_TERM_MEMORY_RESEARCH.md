@@ -1,12 +1,14 @@
 # 回忆录长期记忆系统调研与架构启示
 
+> 历史归档。文中的实现状态、评测结果和计划以记录时为准。[查看现行文档](../../README.md#文档)。
+
 ## 文档状态
 
 - 调研日期：2026-08-24。
 - 本文记录 Codex、DeepSeek Harness、Mem0、Graphiti/Zep、Letta/MemGPT、LangGraph/LangMem，以及 LeCun 在 JEPA 架构论文中引用的 Key-Value Memory Networks 等公开实现、论文与官方文档，并据此整理对“老余口述”的架构启示。
 - “调研发现”描述本次核查到的公开事实；“对老余口述的建议”仍属于技术提案，不能直接视为已经确认的数据模型或实施方案。
 - 上游系统仍在快速演进。涉及具体实现行为时，本文同时给出调研时使用的源码快照，后续实施前应重新复核。
-- 当前回忆录物理数据结构仍以 [MEMOIR_DATA_MODEL_AND_EDITING_GUIDE.md](./MEMOIR_DATA_MODEL_AND_EDITING_GUIDE.md) 为准；访谈、成书与事实来源边界仍以 [MEMOIR_INTERVIEW_AND_BOOK_ARCHITECTURE.md](./MEMOIR_INTERVIEW_AND_BOOK_ARCHITECTURE.md) 为准。
+- 当前回忆录物理数据结构仍以 [MEMOIR_DATA_MODEL_AND_EDITING_GUIDE.md](../MEMOIR_DATA_MODEL_AND_EDITING_GUIDE.md) 为准；访谈、成书与事实来源边界仍以 [MEMOIR_INTERVIEW_AND_BOOK_ARCHITECTURE.md](../MEMOIR_INTERVIEW_AND_BOOK_ARCHITECTURE.md) 为准。
 
 ## 一、调研目标与初步结论
 
